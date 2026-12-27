@@ -1,5 +1,5 @@
-# Compila la versión final, comprueba firma y ajustes, y la instala en el S24 Ultra conservando los datos.
-param([switch]$SinCompilar)
+# Compila la versión final, comprueba firma y ajustes, y la instala por USB conservando los datos.
+param([switch]$SinCompilar, [string]$Serie)
 $ErrorActionPreference = 'Stop'
 $raiz = Split-Path $PSScriptRoot
 $sdk = if ($env:ANDROID_HOME) { $env:ANDROID_HOME } else { "$env:LOCALAPPDATA\Android\Sdk" }
@@ -22,9 +22,12 @@ Copy-Item $origen $apk -Force
 "APK $version verificado: $apk"
 $firma | Select-String 'SHA-256 digest' | Select-Object -First 1 | ForEach-Object { $_.Line.Trim() }
 
-$serie = & $adb devices | Select-String '^(\S+)\s+device$' | ForEach-Object { $_.Matches[0].Groups[1].Value } |
-    Where-Object { (& $adb -s $_ shell getprop ro.product.model).Trim() -like 'SM-S928*' } | Select-Object -First 1
-if (-not $serie) { throw 'No hay ningún S24 Ultra conectado y autorizado. El APK queda listo en la carpeta entrega.' }
-& $adb -s $serie install -r $apk
+$conectados = @(& $adb devices | Select-String '^(\S+)\s+device$' | ForEach-Object { $_.Matches[0].Groups[1].Value })
+if (-not $Serie) {
+    if ($conectados.Count -gt 1) { throw 'Hay varios dispositivos conectados. Indica cuál con -Serie.' }
+    $Serie = $conectados | Select-Object -First 1
+}
+if (-not $Serie -or $Serie -notin $conectados) { throw 'No hay ningún teléfono conectado y autorizado. El APK queda listo en la carpeta entrega.' }
+& $adb -s $Serie install -r $apk
 if ($LASTEXITCODE) { throw 'No se pudo instalar.' }
-& $adb -s $serie shell am start -W -n app.igstickers/.MainActivity | Select-String 'Status|LaunchState|TotalTime' | ForEach-Object { $_.Line }
+& $adb -s $Serie shell am start -W -n app.igstickers/.MainActivity | Select-String 'Status|LaunchState|TotalTime' | ForEach-Object { $_.Line }

@@ -11,6 +11,9 @@ file(GLOB WEBP_SOURCES CONFIGURE_DEPENDS
     ${WEBP}/src/mux/*.c
     ${WEBP}/src/utils/*.c)
 
+# Los binarios no deben revelar en qué carpeta ni con qué usuario se compilaron.
+add_compile_options(-ffile-prefix-map=${CMAKE_CURRENT_SOURCE_DIR}=.)
+
 add_library(webp_static STATIC ${WEBP_SOURCES})
 target_include_directories(webp_static PUBLIC ${WEBP} ${WEBP}/src)
 # El editor siempre necesita el códec optimizado, también en depuración.

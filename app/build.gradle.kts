@@ -15,6 +15,8 @@ android {
     compileSdk {
         version = release(37) { minorApiLevel = 2 }
     }
+    // La misma que en :media. Sin ella Gradle no encuentra `strip` y el APK conserva los símbolos de depuración.
+    ndkVersion = "27.1.12297006"
 
     defaultConfig {
         applicationId = "app.igstickers"

@@ -1,0 +1,39 @@
+name: Bug report
+description: Something does not work as expected. English and Spanish are both fine.
+labels: [bug]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: What happened
+      description: Steps to reproduce, what you expected and what you got. If the app showed a technical message, copy it.
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: App version
+      description: It is shown in the account sheet.
+      placeholder: 1.0.2
+    validations:
+      required: true
+  - type: input
+    id: device
+    attributes:
+      label: Phone and Android version
+      placeholder: Galaxy S24 Ultra, Android 17
+    validations:
+      required: true
+  - type: input
+    id: file
+    attributes:
+      label: Kind of file
+      description: Format, resolution and duration, if the problem depends on them.
+      placeholder: MP4, 1080p, 12 s
+  - type: checkboxes
+    id: privacy
+    attributes:
+      label: Privacy
+      options:
+        - label: This report contains no passwords, cookies, session tokens or screenshots of conversations.
+          required: true

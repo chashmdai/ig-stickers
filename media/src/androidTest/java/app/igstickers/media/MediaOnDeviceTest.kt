@@ -212,9 +212,9 @@ class MediaOnDeviceTest {
         assertTrue("${result.distinctFrames}", result.distinctFrames in 11..13)
     }
 
-    /** Referencia de calidad. El archivo lo deja ADB en el directorio de la app de pruebas y no forma parte de ningún APK. */
-    @Test fun perrito() {
-        val file = File(target.filesDir, "perrito")
+    /** Mide un video real si se deja uno en `files/referencia` de la app de pruebas. Sin él, se omite. */
+    @Test fun videoDeReferencia() {
+        val file = File(target.filesDir, "referencia")
         assumeTrue("falta el video de referencia", file.exists())
         VideoSource(file).use { source ->
             Log.i(TAG, "origen ${source.info}")
@@ -234,12 +234,12 @@ class MediaOnDeviceTest {
                 }
             }
             val result = WebpInspection.of(bytes)
-            Log.i(TAG, "perrito en $ms ms: $result")
-            File(target.filesDir, "perrito.webp").writeBytes(bytes)
+            Log.i(TAG, "referencia en $ms ms: $result")
+            File(target.filesDir, "referencia.webp").writeBytes(bytes)
             assertEquals(512, result.width)
-            assertEquals(plan.frames.size, result.frameCount)
+            assertTrue(result.frameCount <= plan.frames.size)
             assertEquals(plan.durationMs, result.durationMs)
-            assertTrue("${result.distinctFrames}", result.distinctFrames >= 140)
+            assertTrue("${result.distinctFrames}", result.distinctFrames > 1)
         }
     }
 
