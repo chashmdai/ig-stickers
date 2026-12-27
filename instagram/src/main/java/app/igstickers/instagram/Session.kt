@@ -32,9 +32,10 @@ data class Session(
 }
 
 /** Guarda la sesión cifrada con una clave que no puede salir del hardware seguro del teléfono. */
-class SessionVault(context: Context) {
+class SessionVault(context: Context, private val name: String = "sesion") {
     // noBackupFilesDir queda fuera de las copias en la nube y de la transferencia entre teléfonos.
-    private val file = AtomicFile(File(context.noBackupFilesDir, "sesion.bin"))
+    private val file = AtomicFile(File(context.noBackupFilesDir, "$name.bin"))
+    private val alias = "$name-instagram"
     private val json = Json { ignoreUnknownKeys = true }
 
     @Synchronized
@@ -71,15 +72,15 @@ class SessionVault(context: Context) {
     @Synchronized
     fun clear() {
         file.delete()
-        runCatching { store().deleteEntry(ALIAS) }
+        runCatching { store().deleteEntry(alias) }
     }
 
     private fun store() = KeyStore.getInstance(PROVIDER).apply { load(null) }
-    private fun key() = store().getKey(ALIAS, null) as? SecretKey
+    private fun key() = store().getKey(alias, null) as? SecretKey
 
     private fun createKey(): SecretKey = KeyGenerator.getInstance(KeyProperties.KEY_ALGORITHM_AES, PROVIDER).run {
         init(
-            KeyGenParameterSpec.Builder(ALIAS, KeyProperties.PURPOSE_ENCRYPT or KeyProperties.PURPOSE_DECRYPT)
+            KeyGenParameterSpec.Builder(alias, KeyProperties.PURPOSE_ENCRYPT or KeyProperties.PURPOSE_DECRYPT)
                 .setBlockModes(KeyProperties.BLOCK_MODE_GCM)
                 .setEncryptionPaddings(KeyProperties.ENCRYPTION_PADDING_NONE)
                 .setKeySize(256)
@@ -90,7 +91,6 @@ class SessionVault(context: Context) {
 
     private companion object {
         const val PROVIDER = "AndroidKeyStore"
-        const val ALIAS = "sesion-instagram"
         const val TRANSFORMATION = "AES/GCM/NoPadding"
         const val IV_BYTES = 12
     }

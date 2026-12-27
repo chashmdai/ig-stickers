@@ -8,6 +8,7 @@ import android.util.Log
 import app.igstickers.data.Look
 import app.igstickers.instagram.InstagramError
 import app.igstickers.media.WebpInspection
+import app.igstickers.publish.PublishStatus
 import app.igstickers.render.Exporter
 
 /** Diagnóstico de solo lectura. Escribe estados y medidas, nunca cuentas, URL ni credenciales. */
@@ -18,6 +19,12 @@ class ProbeReceiver : BroadcastReceiver() {
             context.getSystemService(UiModeManager::class.java).setApplicationNightMode(
                 when (theme) { "claro" -> UiModeManager.MODE_NIGHT_NO; "oscuro" -> UiModeManager.MODE_NIGHT_YES; else -> UiModeManager.MODE_NIGHT_AUTO },
             )
+            return
+        }
+        intent.getStringExtra("fallo")?.let { reason ->
+            val host = context.applicationContext as App
+            val id = host.store.projects.value.first().id
+            host.publishing.report(id, PublishStatus.Failed(PublishStatus.Reason.valueOf(reason), "HTTP 400 (simulado)"))
             return
         }
         val pending = goAsync()

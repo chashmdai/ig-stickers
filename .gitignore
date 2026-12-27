@@ -20,3 +20,6 @@ session*.json
 /pruebas/
 # Muestras sintéticas de las pruebas
 !media/src/androidTest/assets/*
+
+# APK listos para instalar
+/entrega/

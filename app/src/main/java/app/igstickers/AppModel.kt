@@ -59,8 +59,23 @@ class AppModel(application: Application, private val saved: SavedStateHandle) : 
     init {
         // Si Android cerró el proceso, se vuelve a la creación que estaba abierta.
         saved.get<String>("abierta")?.let(app.store::find)?.let(::open)
+        viewModelScope.launch { announceResults() }
         viewModelScope.launch {
             app.store.projects.collect { list -> session?.let { open -> list.firstOrNull { it.id == open.id }?.let(open::absorb) } }
+        }
+    }
+
+    /** Si la hoja está cerrada cuando termina una subida, el resultado no puede pasar inadvertido. */
+    private suspend fun announceResults() {
+        var last = emptyMap<String, PublishStatus>()
+        app.publishing.statuses.collect { now ->
+            for ((id, status) in now) {
+                val watching = phase != null && session?.id == id
+                if (last[id]?.isRunning != true || status.isRunning || watching) continue
+                message = if (status is PublishStatus.Done) "El sticker ya está en Tus stickers."
+                else "No se pudo añadir el sticker. Ábrelo y toca Añadir a Instagram para ver el motivo."
+            }
+            last = now
         }
     }
 
