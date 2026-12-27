@@ -62,6 +62,9 @@ import java.io.File
 
 private val thumbs = LruCache<String, Bitmap>(80)
 
+/** La miniatura que ya está en pantalla, para que el editor empiece mostrando lo mismo. */
+fun cachedThumb(file: File, version: Long): Bitmap? = thumbs["${file.path}@$version"]
+
 @Composable
 fun StickerThumb(file: File, version: Long, modifier: Modifier = Modifier) {
     val palette = LocalPalette.current

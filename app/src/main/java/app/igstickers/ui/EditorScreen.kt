@@ -1,13 +1,10 @@
 package app.igstickers.ui
 
 import androidx.compose.animation.AnimatedContent
-import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.tween
-import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
-import androidx.compose.animation.shrinkVertically
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.horizontalScroll
@@ -53,7 +50,7 @@ enum class Tab(val label: String) { TIME("Tramo"), LOOP("Bucle"), FRAME("Encuadr
 
 @Composable
 fun EditorScreen(
-    session: EditorSession, canvasModifier: Modifier, onClose: () -> Unit, onSave: () -> Unit, onPublish: () -> Unit, onProblem: (Throwable) -> Unit,
+    session: EditorSession, placeholder: android.graphics.Bitmap?, canvasModifier: Modifier, onClose: () -> Unit, onSave: () -> Unit, onPublish: () -> Unit, onProblem: (Throwable) -> Unit,
 ) {
     val palette = LocalPalette.current
     val available = buildList {
@@ -96,12 +93,12 @@ fun EditorScreen(
                     modifier = Modifier.padding(24.dp),
                 )
             } else {
-                CompareAwareCanvas(session, canvasModifier.aspectRatio(1f))
+                CompareAwareCanvas(session, placeholder, canvasModifier.aspectRatio(1f))
             }
         }
         // El panel cambia dentro de un alto común: el lienzo y los botones no se mueven al pasar de uno a otro.
         AnimatedContent(
-            tab, Modifier.fillMaxWidth().padding(top = 14.dp).heightIn(min = if (session.isAnimated) 128.dp else 84.dp),
+            tab, Modifier.fillMaxWidth().padding(top = 14.dp).heightIn(min = if (session.isAnimated) 138.dp else 84.dp),
             transitionSpec = { fadeIn(tween(160, 60)) togetherWith fadeOut(tween(90)) }, contentAlignment = Alignment.Center, label = "panel",
         ) { current ->
             Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
@@ -114,8 +111,11 @@ fun EditorScreen(
                 }
             }
         }
-        AnimatedVisibility(available.size > 1, enter = fadeIn() + expandVertically(), exit = fadeOut() + shrinkVertically()) {
-            Tabs(available, tab) { wanted = it }
+        // «Fondo» aparece y desaparece durante el propio gesto: su sitio está reservado para que el lienzo no salte.
+        Box(Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
+            androidx.compose.animation.AnimatedVisibility(available.size > 1, enter = fadeIn(), exit = fadeOut()) {
+                Tabs(available, tab) { wanted = it }
+            }
         }
         Row(
             Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 10.dp, bottom = 12.dp), Arrangement.spacedBy(10.dp),
@@ -132,8 +132,8 @@ fun EditorScreen(
 
 /** Durante la comparación el lienzo muestra el último fotograma sobre el primero, quieto. */
 @Composable
-private fun CompareAwareCanvas(session: EditorSession, modifier: Modifier) {
-    if (session.comparing) LoopOverlay(session, modifier) else StickerCanvas(session, modifier)
+private fun CompareAwareCanvas(session: EditorSession, placeholder: android.graphics.Bitmap?, modifier: Modifier) {
+    if (session.comparing) LoopOverlay(session, modifier) else StickerCanvas(session, placeholder, modifier)
 }
 
 @Composable

@@ -140,6 +140,14 @@ fun TimePanel(session: EditorSession) {
                 "${clock(session.look.startUs)} a ${clock(session.look.endUs)}", style = Type.figures, color = palette.muted,
                 modifier = Modifier.weight(1f).padding(start = 8.dp), textAlign = TextAlign.End,
             )
+            val rates = session.offeredRates
+            if (rates.size > 1) {
+                val rate = session.look.fps
+                QuietButton(
+                    "${Math.round(rate)} fps", Modifier.graphicsLayer { translationX = 10.dp.toPx() }
+                        .semantics { contentDescription = "${Math.round(rate)} fotogramas por segundo. Toca para cambiar la fluidez." }, color = palette.muted,
+                ) { session.change { it.copy(fps = rates[(rates.indexOfFirst { r -> kotlin.math.abs(r - rate) < 0.5f } + 1) % rates.size]) } }
+            }
             if (session.isAudio) RoundIconButton(
                 if (session.listening) R.drawable.ic_sonido else R.drawable.ic_silencio,
                 if (session.listening) "Silenciar" else "Escuchar el fragmento", Modifier.graphicsLayer { translationX = 10.dp.toPx() },

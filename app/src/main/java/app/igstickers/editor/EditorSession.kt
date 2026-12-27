@@ -105,6 +105,7 @@ class EditorSession(private val app: App, initial: Project, private val scope: C
                     info = SourceInfo(kind, 0, 0, project.source.durationUs, 0f, false)
                     playback = Playback(null)
                     replan(keepTime = false)
+                    saveThumb()
                 }
                 else -> {
                     val source = withContext(Dispatchers.IO) { Importer.open(file, kind) }
@@ -175,6 +176,12 @@ class EditorSession(private val app: App, initial: Project, private val scope: C
     val stepUs: Long get() = info?.let { info ->
         info.frameTimesUs?.let { info.durationUs / it.size.coerceAtLeast(1) } ?: FramePlan.stepUs(info).coerceAtLeast(if (isAudio) 50_000 else 1)
     } ?: 33_333L
+
+    /** Fluidez a elegir. Nunca más que la del propio video: solo pesaría más. */
+    val offeredRates: List<Float> = if (kind != SourceKind.VIDEO) emptyList() else {
+        val native = minOf(30f, initial.source.frameRate)
+        (listOf(12f, 15f, 20f).filter { it < native - 1f } + native).takeLast(3)
+    }
 
     val minLengthUs: Long get() = maxOf(2 * stepUs, (2_000_000 / look.fps).toLong())
 
@@ -303,7 +310,8 @@ class EditorSession(private val app: App, initial: Project, private val scope: C
         val shot = playback?.shown
         val image = if (isAudio) picture else shot?.a ?: poster ?: return
         val snapshot = painter
-        val time = shot?.timeUs ?: look.startUs
+        // En los audios, un momento con la onda a medio recorrer la representa mejor que el arranque vacío.
+        val time = if (isAudio) look.startUs + (look.endUs - look.startUs) * 45 / 100 else shot?.timeUs ?: look.startUs
         withContext(Dispatchers.IO) {
             val soft = image?.let {
                 val copy = if (it.isRecycled) return@withContext else it.copy(Bitmap.Config.ARGB_8888, false)

@@ -69,7 +69,7 @@ fun DrawScope.checkerboard(a: Color, b: Color, cell: Float) {
  * y dos toques alternan entre llenar y ver completa.
  */
 @Composable
-fun StickerCanvas(session: EditorSession, modifier: Modifier = Modifier) {
+fun StickerCanvas(session: EditorSession, placeholder: android.graphics.Bitmap?, modifier: Modifier = Modifier) {
     val palette = LocalPalette.current
     val haptics = LocalHapticFeedback.current
     val scope = rememberCoroutineScope()
@@ -158,16 +158,20 @@ fun StickerCanvas(session: EditorSession, modifier: Modifier = Modifier) {
             val native = canvas.nativeCanvas
             when {
                 scrub != null -> painter.draw(native, side, Layer(scrub, 0))
-                session.isAudio -> if (session.wave != null) painter.draw(native, side, Layer(still, shown?.timeUs ?: session.look.startUs))
+                session.isAudio && session.wave != null -> painter.draw(native, side, Layer(still, shown?.timeUs ?: session.look.startUs))
                 still != null -> painter.draw(native, side, Layer(still, 0))
                 shown?.a != null && !shown.a.isRecycled -> painter.draw(
                     native, side, Layer(shown.a, shown.timeUs), shown.b?.let { Layer(it, shown.blendUs) }, shown.mix,
                 )
+                // Mientras llega el primer fotograma se ve la miniatura guardada: abrir una creación no parpadea.
+                placeholder != null -> native.drawBitmap(placeholder, null, android.graphics.RectF(0f, 0f, side, side), placeholderPaint)
             }
         }
         if (ghost > 0f) guides(session.look.framing, side, ghost, palette.accent)
     }
 }
+
+private val placeholderPaint = android.graphics.Paint(android.graphics.Paint.FILTER_BITMAP_FLAG)
 
 private fun DrawScope.guides(framing: Framing, side: Float, alpha: Float, accent: Color) {
     val line = 1.dp.toPx()

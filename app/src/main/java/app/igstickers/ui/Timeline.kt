@@ -14,6 +14,7 @@ import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.systemGestureExclusion
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -98,7 +99,8 @@ fun Timeline(session: EditorSession, grip: Grip?, onGrip: (Grip?) -> Unit, modif
     LaunchedEffect(session) { fit(animate = false) }
     val zoomed = total > SHOW_ALL_US
 
-    Column(modifier) {
+    // Los tiradores llegan casi al borde: ahí el gesto de volver no debe quitarle el arrastre a la línea de tiempo.
+    Column(modifier.systemGestureExclusion()) {
         Canvas(
             Modifier.fillMaxWidth().height(60.dp).onSizeChanged { width = it.width }
                 .semantics {
@@ -379,7 +381,7 @@ fun seconds(ms: Int): String = String.format(java.util.Locale.forLanguageTag("es
 
 /** «1:07,4» para posiciones. */
 fun clock(us: Long): String {
-    val tenths = us / 100_000
+    val tenths = (us + 50_000) / 100_000
     val seconds = tenths / 10
     val hours = seconds / 3600
     val head = if (hours > 0) "$hours:%02d".format(seconds / 60 % 60) else "${seconds / 60}"

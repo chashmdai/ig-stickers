@@ -61,6 +61,7 @@ import app.igstickers.ui.PublishSheet
 import app.igstickers.ui.QuietButton
 import app.igstickers.ui.StickerTheme
 import app.igstickers.ui.Type
+import app.igstickers.ui.cachedThumb
 import kotlinx.coroutines.delay
 
 class MainActivity : ComponentActivity() {
@@ -138,7 +139,8 @@ class MainActivity : ComponentActivity() {
                         )
                     } else {
                         BackHandler { leaveEditor() }
-                        EditorScreen(session, shared(session.id), ::leaveEditor, model::saveToPhone, model::publish, model::report)
+                        val placeholder = remember(session) { cachedThumb(model.thumbFile(session.project), session.project.updatedAt) }
+                        EditorScreen(session, placeholder, shared(session.id), ::leaveEditor, model::saveToPhone, model::publish, model::report)
                     }
                 }
             }

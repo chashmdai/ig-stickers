@@ -1,5 +1,6 @@
 package app.igstickers
 
+import android.app.UiModeManager
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
@@ -12,6 +13,13 @@ import app.igstickers.render.Exporter
 /** Diagnóstico de solo lectura. Escribe estados y medidas, nunca cuentas, URL ni credenciales. */
 class ProbeReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
+        intent.getStringExtra("tema")?.let { theme ->
+            // Solo cambia esta app; el ajuste del teléfono no se toca.
+            context.getSystemService(UiModeManager::class.java).setApplicationNightMode(
+                when (theme) { "claro" -> UiModeManager.MODE_NIGHT_NO; "oscuro" -> UiModeManager.MODE_NIGHT_YES; else -> UiModeManager.MODE_NIGHT_AUTO },
+            )
+            return
+        }
         val pending = goAsync()
         Thread {
             if (intent.getBooleanExtra("exportar", false)) {
