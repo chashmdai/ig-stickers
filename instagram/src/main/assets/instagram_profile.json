@@ -1,0 +1,21 @@
+{
+  "revision": "2026-12-27",
+  "appId": "567067343352427",
+  "appVersion": "449.0.0.52.84",
+  "versionCode": "1079242191",
+  "bloksVersion": "799db3e387d7a21a19c72918b8698b6cd28a1516ade363792c100ed45a0f9f0b",
+  "capabilities": "3brTv10=",
+  "apiHost": "i.instagram.com",
+  "graphqlHost": "b.i.instagram.com",
+  "uploadHost": "rupload.facebook.com",
+  "saveSticker": {
+    "name": "IGDirectConfigureCutoutStickerMutation",
+    "docId": "12206059136599645443487720594",
+    "root": "xig_direct_configure_cutout_sticker"
+  },
+  "listStickers": {
+    "name": "IGStickerConsolidatedQuery",
+    "docId": "33864784116382645727617285904",
+    "root": "xig_igd_stickers_query"
+  }
+}

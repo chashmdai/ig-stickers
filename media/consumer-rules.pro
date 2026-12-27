@@ -1,0 +1,1 @@
+-keepclasseswithmembernames,includedescriptorclasses class app.igstickers.media.** { native <methods>; }

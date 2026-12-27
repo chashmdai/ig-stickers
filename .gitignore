@@ -1,0 +1,22 @@
+.gradle/
+.kotlin/
+build/
+.cxx/
+local.properties
+.idea/
+*.iml
+captures/
+# Claves, sesiones y material personal nunca entran al repositorio
+*.jks
+*.keystore
+*.p12
+keystore.properties
+session*.json
+*.mp4
+*.mov
+*.mkv
+*.webm
+*.heic
+/pruebas/
+# Muestras sintéticas de las pruebas
+!media/src/androidTest/assets/*
