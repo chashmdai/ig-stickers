@@ -41,7 +41,7 @@ sealed interface PublishStatus {
     data object Done : PublishStatus
     data class Failed(val reason: Reason, val detail: String = "") : PublishStatus
 
-    enum class Reason { OFFLINE, UNCERTAIN, SESSION, CHECK_REQUIRED, SLOW_DOWN, TOO_LARGE, REJECTED, CHANGED, LOCAL }
+    enum class Reason { OFFLINE, UNCERTAIN, SESSION, CHECK_REQUIRED, SLOW_DOWN, TOO_LARGE, REJECTED, CHANGED, MISSING, LOCAL }
 
     val isRunning get() = this is Uploading || this is Saving || this is Checking
 }
@@ -75,8 +75,8 @@ class PublishWorker(context: Context, params: WorkerParameters) : CoroutineWorke
 
     override suspend fun doWork(): Result = withContext(Dispatchers.IO) {
         try {
-            run()
-            app.publishing.report(id, PublishStatus.Done)
+            val present = run()
+            app.publishing.report(id, if (present) PublishStatus.Done else PublishStatus.Failed(PublishStatus.Reason.MISSING))
         } catch (e: CancellationException) {
             throw e
         } catch (e: UncertainResultException) {
@@ -107,16 +107,16 @@ class PublishWorker(context: Context, params: WorkerParameters) : CoroutineWorke
         app.publishing.report(id, PublishStatus.Failed(reason, detail))
     }
 
-    private fun run() {
-        val project = app.store.find(id) ?: return
+    /** Devuelve `false` si la creación ya se había añadido antes y ha dejado de verse en la colección. */
+    private fun run(): Boolean {
+        val project = app.store.find(id) ?: return true
         val (session, client) = app.account.client() ?: throw InstagramError.SessionExpired("sin sesión")
         val bytes = app.store.exportFile(project).readBytes()
         check(Exporter.sha256(bytes) == sha) { "la exportación cambió" }
 
-        if (project.publications.none { it.sha256 == sha && it.account == session.username }) {
-            save(project, session, client, bytes)
-        }
-        verify(client, bytes)
+        val fresh = project.publications.none { it.sha256 == sha && it.account == session.username }
+        if (fresh) save(project, session, client, bytes)
+        return verify(client, bytes, session.username) || fresh
     }
 
     private fun save(project: Project, session: Session, client: InstagramClient, bytes: ByteArray) {
@@ -143,9 +143,9 @@ class PublishWorker(context: Context, params: WorkerParameters) : CoroutineWorke
     }
 
     /** Descarga lo que sirve Instagram y lo mide. Que falle no deshace lo guardado: queda sin comprobar. */
-    private fun verify(client: InstagramClient, bytes: ByteArray) {
+    private fun verify(client: InstagramClient, bytes: ByteArray, account: String): Boolean {
         app.publishing.report(id, PublishStatus.Checking)
-        val sticker = app.store.find(id)?.publications?.lastOrNull { it.sha256 == sha }?.stickerId ?: return
+        val sticker = app.store.find(id)?.publications?.lastOrNull { it.sha256 == sha && it.account == account }?.stickerId ?: return true
         try {
             var found = client.collection().firstOrNull { it.id == sticker }
             repeat(3) {
@@ -154,7 +154,7 @@ class PublishWorker(context: Context, params: WorkerParameters) : CoroutineWorke
                     found = client.collection().firstOrNull { it.id == sticker }
                 }
             }
-            val served = client.download((found ?: return).url)
+            val served = client.download((found ?: return false).url)
             val meta = if (Likeness.isWebp(served)) WebpInspection.of(served).let {
                 ServedMeta(it.frameCount, it.distinctFrames, it.durationMs, it.sizeBytes, Likeness.same(bytes, served))
             } else {
@@ -167,6 +167,7 @@ class PublishWorker(context: Context, params: WorkerParameters) : CoroutineWorke
         } catch (e: InstagramError) {
             android.util.Log.w("IGStickers", "Guardado, sin comprobar: ${e.detail}")
         }
+        return true
     }
 
     companion object {

@@ -227,16 +227,26 @@ class AppModel(application: Application, private val saved: SavedStateHandle) : 
             val user = username.value
             when {
                 user == null -> phase = Phase.NeedsAccount
-                project.publicationOf(project.export?.sha256)?.account == user -> {
-                    app.publishing.report(project.id, PublishStatus.Done)
-                    phase = Phase.Working(PublishStatus.Done)
-                }
+                // Está en otra cuenta: el botón decía «Ya está en Instagram», así que hace falta confirmar esta.
+                project.isPublished && project.publications.none { it.sha256 == project.export?.sha256 && it.account == user } ->
+                    phase = Phase.Confirm(user)
+                // Si ya se añadió, el mismo trabajo solo comprueba que sigue en la colección: no vuelve a subir nada.
                 else -> send(project)
             }
         }
     }
 
     fun confirmPublish() = withExport(::send)
+
+    /** La persona confirma que quiere añadirlo otra vez porque lo eliminó en Instagram. */
+    fun publishAgain() = withExport { project ->
+        val updated = withContext(Dispatchers.IO) {
+            app.store.update(project.id) { stored ->
+                stored.copy(publications = stored.publications.filterNot { it.sha256 == project.export?.sha256 && it.account == username.value })
+            }
+        }
+        send(updated ?: project)
+    }
 
     private fun send(project: Project) {
         app.publishing.start(project)

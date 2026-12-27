@@ -56,6 +56,28 @@ object Geometry {
         return framing.copy(x = framing.x.coerceIn(-limitX, limitX), y = framing.y.coerceIn(-limitY, limitY))
     }
 
+    /**
+     * Cierra las rendijas de hasta un 2 % que quedan al soltar sin querer. Un hueco mayor se respeta: es una decisión.
+     * Solo con giros rectos; con otros ángulos los huecos de las esquinas son evidentes.
+     */
+    fun withoutSlivers(framing: Framing, width: Int, height: Int): Framing {
+        val turned = framing.rotation.mod(90f)
+        if (turned > 0.01f && turned < 89.99f) return framing
+        val cover = coverScale(framing.rotation)
+        val scale = if (framing.scale < cover && framing.scale > cover * (1 - SLIVER * 2)) cover else framing.scale
+        if (scale < cover) return framing
+        val (s, c) = sinCos(framing.rotation)
+        val k = scale / min(width, height)
+        fun close(offset: Float, size: Float): Float {
+            val limit = max(0f, (size * k - 1f) / 2f)
+            return if (abs(offset) > limit && abs(offset) < limit + SLIVER) offset.coerceIn(-limit, limit) else offset
+        }
+        return framing.copy(
+            scale = scale, x = close(framing.x, width * c + height * s), y = close(framing.y, width * s + height * c),
+        )
+    }
+
+    private const val SLIVER = 0.02f
     private const val VISIBLE = 0.2f
     const val MIN_SCALE = 0.15f
     const val MAX_SCALE = 8f

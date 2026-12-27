@@ -124,7 +124,9 @@ fun StickerCanvas(session: EditorSession, placeholder: android.graphics.Bitmap?,
                     }
                     if (moved) {
                         current.adjusting = false
-                        val resting = Geometry.contained(current.look.framing, size.first, size.second)
+                        val resting = Geometry.withoutSlivers(
+                            Geometry.contained(current.look.framing, size.first, size.second), size.first, size.second,
+                        )
                         if (resting != current.look.framing) settle(resting)
                     } else {
                         val time = down.uptimeMillis

@@ -121,7 +121,7 @@ private fun Working(
     when (status) {
         PublishStatus.Uploading -> Progress("Subiendo", measures(project, export) ?: "", null)
         PublishStatus.Saving -> Progress("Guardando en Tus stickers", "Puedes cambiar de app; terminará igual.", null)
-        PublishStatus.Checking -> Progress("Comprobando lo que sirve Instagram", "El sticker ya está guardado.", null)
+        PublishStatus.Checking -> Progress("Comprobando en Instagram", "Se revisa que esté en tu colección y cómo se ve.", null)
         PublishStatus.Done -> {
             val publication = project.publicationOf(export?.sha256)
             val served = publication?.served
@@ -149,7 +149,7 @@ private fun Failure(
 ) {
     val retry: @Composable (String) -> Unit = { PrimaryButton(it, Modifier.fillMaxWidth(), onClick = model::confirmPublish) }
     when (failure.reason) {
-        PublishStatus.Reason.OFFLINE -> Notice("Sin conexión", "El sticker está guardado en el teléfono. No se ha añadido nada.") { retry("Reintentar") }
+        PublishStatus.Reason.OFFLINE -> Notice("Sin conexión", "No se ha añadido nada a Instagram. Tu creación queda en el historial para cuando vuelvas a tener red.") { retry("Reintentar") }
         PublishStatus.Reason.UNCERTAIN -> Notice(
             "Se cortó mientras se guardaba", "Puede que ya esté en tu colección. Al continuar se comprueba antes de volver a enviarlo, para no duplicarlo.",
         ) { retry("Comprobar y continuar") }
@@ -173,6 +173,12 @@ private fun Failure(
             }
             QuietButton(if (project.isAnimated) "Acortar el tramo" else "Volver al editor", Modifier.fillMaxWidth(), fill = LocalPalette.current.raised, onClick = model::dismissPublish)
             QuietButton("Reintentar sin cambios", Modifier.fillMaxWidth(), onClick = model::confirmPublish)
+        }
+        PublishStatus.Reason.MISSING -> Notice(
+            "Ya no aparece en Tus stickers", "Se añadió antes, pero no está entre los más recientes de tu colección. Si lo eliminaste en Instagram, puedes volver a añadirlo.",
+        ) {
+            PrimaryButton("Volver a añadirlo", Modifier.fillMaxWidth(), onClick = model::publishAgain)
+            QuietButton("Dejarlo así", Modifier.fillMaxWidth(), onClick = model::dismissPublish)
         }
         PublishStatus.Reason.CHANGED -> Notice(
             "Instagram respondió algo inesperado", "Es probable que haya cambiado y haga falta actualizar IG Stickers. No se ha añadido nada y puedes seguir creando.",
